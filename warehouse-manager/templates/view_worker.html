@@ -1,0 +1,68 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ worker.name }} - Warehouse Manager{% endblock %}
+
+{% block content %}
+<div class="detail-page">
+    <div class="page-header">
+        <div>
+            <h1>{{ worker.name }}</h1>
+            <p class="subtitle">Employee ID: {{ worker.employee_id }} | Age: {{ worker.age or 'N/A' }}</p>
+        </div>
+        <div class="status-badge">
+            {% if worker.is_clocked_in %}
+                <span class="badge badge-success badge-lg">Currently Working</span>
+                <p>At {{ worker.current_shift.warehouse.name }}</p>
+            {% else %}
+                <span class="badge badge-secondary badge-lg">Not Clocked In</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <section class="section">
+        <h2>Shift History</h2>
+        {% if shifts %}
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Warehouse</th>
+                    <th>Clock In</th>
+                    <th>Clock Out</th>
+                    <th>Hours</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for shift in shifts %}
+                <tr>
+                    <td>{{ shift.clock_in.strftime('%Y-%m-%d') }}</td>
+                    <td>{{ shift.warehouse.name }}</td>
+                    <td>{{ shift.clock_in.strftime('%H:%M') }}</td>
+                    <td>
+                        {% if shift.clock_out %}
+                            {{ shift.clock_out.strftime('%H:%M') }}
+                        {% else %}
+                            <span class="text-muted">Active</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ shift.hours_worked }}</td>
+                    <td>
+                        {% if shift.is_active %}
+                            <span class="badge badge-primary">Active</span>
+                        {% elif shift.left_early %}
+                            <span class="badge badge-warning">Left Early ({{ shift.early_by_hours }}h)</span>
+                        {% else %}
+                            <span class="badge badge-success">Completed</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="empty-state">No shift history for this worker.</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

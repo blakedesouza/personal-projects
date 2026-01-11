@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block title %}Shifts - Warehouse Manager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>All Shifts</h1>
+    <div class="page-actions">
+        <div class="dropdown">
+            <button class="btn btn-secondary dropdown-toggle" onclick="this.nextElementSibling.classList.toggle('show')">
+                Export CSV
+            </button>
+            <div class="dropdown-menu">
+                <a href="{{ url_for('export_shifts', include='all') }}">All Shifts</a>
+                <a href="{{ url_for('export_shifts', include='active') }}">Active Only</a>
+                <a href="{{ url_for('export_shifts', include='completed') }}">Completed Only</a>
+            </div>
+        </div>
+        <a href="{{ url_for('early_leaves_report') }}" class="btn btn-warning">Early Leaves Report</a>
+    </div>
+</div>
+
+{% if shifts.items %}
+<table class="table">
+    <thead>
+        <tr>
+            <th>Date</th>
+            <th>Worker</th>
+            <th>Warehouse</th>
+            <th>Clock In</th>
+            <th>Clock Out</th>
+            <th>Hours</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for shift in shifts.items %}
+        <tr>
+            <td>{{ shift.clock_in.strftime('%Y-%m-%d') }}</td>
+            <td>
+                <a href="{{ url_for('view_worker', worker_id=shift.worker.id) }}">
+                    {{ shift.worker.name }}
+                </a>
+            </td>
+            <td>
+                <a href="{{ url_for('view_warehouse', warehouse_id=shift.warehouse.id) }}">
+                    {{ shift.warehouse.name }}
+                </a>
+            </td>
+            <td>{{ shift.clock_in.strftime('%H:%M') }}</td>
+            <td>
+                {% if shift.clock_out %}
+                    {{ shift.clock_out.strftime('%H:%M') }}
+                {% else %}
+                    <span class="text-muted">-</span>
+                {% endif %}
+            </td>
+            <td>{{ shift.hours_worked }}</td>
+            <td>
+                {% if shift.is_active %}
+                    <span class="badge badge-primary">Active</span>
+                {% elif shift.left_early %}
+                    <span class="badge badge-warning">Left Early</span>
+                {% else %}
+                    <span class="badge badge-success">Completed</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<div class="pagination">
+    {% if shifts.has_prev %}
+        <a href="{{ url_for('list_shifts', page=shifts.prev_num) }}" class="btn btn-sm">&laquo; Previous</a>
+    {% endif %}
+    <span class="page-info">Page {{ shifts.page }} of {{ shifts.pages }}</span>
+    {% if shifts.has_next %}
+        <a href="{{ url_for('list_shifts', page=shifts.next_num) }}" class="btn btn-sm">Next &raquo;</a>
+    {% endif %}
+</div>
+{% else %}
+<div class="empty-state">
+    <p>No shifts recorded yet.</p>
+</div>
+{% endif %}
+{% endblock %}

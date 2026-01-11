@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+
+{% block title %}Bulk Clock Out - Warehouse Manager{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Bulk Clock Out</h1>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+
+    {% if not active_shifts %}
+    <div class="empty-state">
+        <p>No workers are currently clocked in.</p>
+        <a href="{{ url_for('clock_in') }}" class="btn btn-success">Clock Someone In</a>
+    </div>
+    {% else %}
+    <form method="POST" id="bulk-form">
+        <div class="bulk-controls">
+            <div class="bulk-filters">
+                <input type="text" id="search" placeholder="Search workers..." class="search-input">
+                <select id="warehouse-filter">
+                    <option value="">All Warehouses</option>
+                    {% for warehouse in warehouses %}
+                    <option value="{{ warehouse.id }}">{{ warehouse.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="bulk-actions">
+                <button type="button" id="select-all" class="btn btn-sm btn-secondary">Select All</button>
+                <button type="button" id="select-none" class="btn btn-sm btn-secondary">Select None</button>
+                <span id="selected-count" class="badge badge-primary badge-lg">0 selected</span>
+            </div>
+        </div>
+
+        <table class="table" id="shifts-table">
+            <thead>
+                <tr>
+                    <th style="width: 40px;">
+                        <input type="checkbox" id="check-all">
+                    </th>
+                    <th>Worker</th>
+                    <th>Warehouse</th>
+                    <th>Clock In</th>
+                    <th>Hours</th>
+                    <th>Expected</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for shift in active_shifts %}
+                <tr data-warehouse="{{ shift.warehouse_id }}"
+                    data-worker="{{ shift.worker.name|lower }}"
+                    data-warehouse-name="{{ shift.warehouse.name|lower }}">
+                    <td>
+                        <input type="checkbox" name="shift_ids" value="{{ shift.id }}" class="shift-checkbox">
+                    </td>
+                    <td>{{ shift.worker.name }}</td>
+                    <td>{{ shift.warehouse.name }}</td>
+                    <td>{{ shift.clock_in.strftime('%H:%M') }}</td>
+                    <td>{{ shift.hours_worked }}</td>
+                    <td>{{ shift.expected_hours }}</td>
+                    <td>
+                        {% if shift.hours_worked >= shift.expected_hours %}
+                            <span class="badge badge-success">Complete</span>
+                        {% elif shift.hours_worked >= shift.expected_hours * 0.75 %}
+                            <span class="badge badge-warning">Almost</span>
+                        {% else %}
+                            <span class="badge badge-secondary">In Progress</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-warning" id="submit-btn" disabled>
+                Clock Out Selected Workers
+            </button>
+        </div>
+    </form>
+
+    <script>
+        const checkboxes = document.querySelectorAll('.shift-checkbox');
+        const checkAll = document.getElementById('check-all');
+        const selectAllBtn = document.getElementById('select-all');
+        const selectNoneBtn = document.getElementById('select-none');
+        const selectedCount = document.getElementById('selected-count');
+        const submitBtn = document.getElementById('submit-btn');
+        const searchInput = document.getElementById('search');
+        const warehouseFilter = document.getElementById('warehouse-filter');
+        const rows = document.querySelectorAll('#shifts-table tbody tr');
+
+        function updateCount() {
+            const checked = document.querySelectorAll('.shift-checkbox:checked').length;
+            selectedCount.textContent = checked + ' selected';
+            submitBtn.disabled = checked === 0;
+        }
+
+        function filterRows() {
+            const search = searchInput.value.toLowerCase();
+            const warehouse = warehouseFilter.value;
+
+            rows.forEach(row => {
+                const workerMatch = row.dataset.worker.includes(search);
+                const warehouseNameMatch = row.dataset.warehouseName.includes(search);
+                const warehouseMatch = !warehouse || row.dataset.warehouse === warehouse;
+
+                if ((workerMatch || warehouseNameMatch) && warehouseMatch) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                    row.querySelector('.shift-checkbox').checked = false;
+                }
+            });
+            updateCount();
+        }
+
+        checkboxes.forEach(cb => cb.addEventListener('change', updateCount));
+
+        checkAll.addEventListener('change', function() {
+            rows.forEach(row => {
+                if (row.style.display !== 'none') {
+                    row.querySelector('.shift-checkbox').checked = this.checked;
+                }
+            });
+            updateCount();
+        });
+
+        selectAllBtn.addEventListener('click', function() {
+            rows.forEach(row => {
+                if (row.style.display !== 'none') {
+                    row.querySelector('.shift-checkbox').checked = true;
+                }
+            });
+            checkAll.checked = true;
+            updateCount();
+        });
+
+        selectNoneBtn.addEventListener('click', function() {
+            checkboxes.forEach(cb => cb.checked = false);
+            checkAll.checked = false;
+            updateCount();
+        });
+
+        searchInput.addEventListener('input', filterRows);
+        warehouseFilter.addEventListener('change', filterRows);
+
+        // Confirm before bulk clock out
+        document.getElementById('bulk-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const count = document.querySelectorAll('.shift-checkbox:checked').length;
+            showConfirm(
+                'Clock Out ' + count + ' Workers?',
+                'This will end the shifts for all selected workers.',
+                () => this.submit()
+            );
+        });
+    </script>
+    {% endif %}
+</div>
+{% endblock %}

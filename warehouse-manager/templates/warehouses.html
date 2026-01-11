@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+
+{% block title %}Warehouses - Warehouse Manager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Warehouses</h1>
+    <a href="{{ url_for('add_warehouse') }}" class="btn btn-primary">Add Warehouse</a>
+</div>
+
+{% if warehouses %}
+<div class="warehouse-grid">
+    {% for warehouse in warehouses %}
+    <div class="warehouse-card-lg">
+        <div class="warehouse-header">
+            <h2>{{ warehouse.name }}</h2>
+            <a href="{{ url_for('view_warehouse', warehouse_id=warehouse.id) }}" class="btn btn-sm">View</a>
+        </div>
+        <p class="warehouse-location">{{ warehouse.location or 'No location set' }}</p>
+        <div class="warehouse-capacity">
+            <div class="capacity-info">
+                <span class="current">{{ warehouse.current_worker_count }}</span>
+                <span class="separator">/</span>
+                <span class="max">{{ warehouse.capacity }}</span>
+                <span class="label">workers</span>
+            </div>
+            <div class="capacity-bar">
+                {% set percent = (warehouse.current_worker_count / warehouse.capacity * 100)|int %}
+                <div class="capacity-fill {% if percent > 90 %}capacity-full{% elif percent > 70 %}capacity-high{% endif %}"
+                     style="width: {{ percent }}%"></div>
+            </div>
+        </div>
+        <p class="available">{{ warehouse.available_capacity }} spots available</p>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <p>No warehouses configured yet.</p>
+    <a href="{{ url_for('add_warehouse') }}" class="btn btn-primary">Add First Warehouse</a>
+</div>
+{% endif %}
+{% endblock %}

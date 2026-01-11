@@ -1,0 +1,577 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Warehouse Manager{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <div class="page-header">
+        <h1>Dashboard</h1>
+        <div class="sim-controls">
+            <button id="sim-toggle" class="btn btn-primary">Start Simulation</button>
+            <select id="sim-speed">
+                <option value="2000">Slow (2s)</option>
+                <option value="500" selected>Normal (0.5s)</option>
+                <option value="100">Fast (0.1s)</option>
+            </select>
+            <span id="sim-status" class="badge badge-secondary">Stopped</span>
+        </div>
+    </div>
+
+    <div id="sim-feed" class="sim-feed" style="display: none;">
+        <div class="sim-feed-header">
+            <strong>Live Clock-Ins</strong>
+            <span id="sim-available">-- available workers</span>
+        </div>
+        <div id="sim-log" class="sim-log"></div>
+    </div>
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-number">{{ workers|length }}</div>
+            <div class="stat-label">Total Workers</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ warehouses|length }}</div>
+            <div class="stat-label">Warehouses</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-number">{{ total_active }}</div>
+            <div class="stat-label">Currently Working</div>
+        </div>
+        <div class="stat-card {% if early_leaves_today|length > 0 %}stat-warning{% endif %}">
+            <div class="stat-number">{{ early_leaves_today|length }}</div>
+            <div class="stat-label">Early Leaves Today</div>
+        </div>
+    </div>
+
+    <div class="charts-grid">
+        <div class="chart-card">
+            <h3>Worker Distribution</h3>
+            <canvas id="distributionChart"></canvas>
+        </div>
+        <div class="chart-card">
+            <h3>Staffing Levels</h3>
+            <canvas id="staffingChart"></canvas>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <section class="dashboard-section">
+            <div class="section-header">
+                <h2>Active Shifts <span class="count">({% if warehouse_filter %}{{ filtered_count }} of {% endif %}{{ total_active }})</span></h2>
+                <form method="GET" class="filter-form">
+                    <select name="warehouse" onchange="this.form.submit()">
+                        <option value="">All Warehouses</option>
+                        {% for wh in warehouses %}
+                            <option value="{{ wh.id }}" {% if warehouse_filter == wh.id %}selected{% endif %}>
+                                {{ wh.name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </div>
+            <div id="active-shifts-container">
+            {% if active_shifts.items %}
+                <table class="table" id="active-shifts-table">
+                    <thead>
+                        <tr>
+                            <th>Worker</th>
+                            <th>Warehouse</th>
+                            <th>Clock In</th>
+                            <th>Hours</th>
+                            <th>Expected</th>
+                        </tr>
+                    </thead>
+                    <tbody id="active-shifts-body">
+                        {% for shift in active_shifts.items %}
+                        <tr>
+                            <td>
+                                <a href="{{ url_for('view_worker', worker_id=shift.worker.id) }}">
+                                    {{ shift.worker.name }}
+                                </a>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('view_warehouse', warehouse_id=shift.warehouse.id) }}">
+                                    {{ shift.warehouse.name }}
+                                </a>
+                            </td>
+                            <td>{{ shift.clock_in.strftime('%H:%M') }}</td>
+                            <td class="live-hours" data-clock-in="{{ shift.clock_in.isoformat() }}">
+                                <span class="hours-value">{{ shift.hours_worked }}</span>
+                                <span class="hours-live"></span>
+                            </td>
+                            <td>{{ shift.expected_hours }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <p class="empty-state">No active shifts at the moment.</p>
+            {% endif %}
+            </div>
+
+                <div class="pagination" id="shifts-pagination">
+                {% if active_shifts.pages > 1 %}
+                    {% if active_shifts.has_prev %}
+                        <a href="{{ url_for('dashboard', page=active_shifts.prev_num, warehouse=warehouse_filter) }}" class="btn btn-sm">&laquo; Prev</a>
+                    {% else %}
+                        <span class="btn btn-sm btn-disabled">&laquo; Prev</span>
+                    {% endif %}
+
+                    <span class="page-info">Page {{ active_shifts.page }} / {{ active_shifts.pages }}</span>
+
+                    {% if active_shifts.has_next %}
+                        <a href="{{ url_for('dashboard', page=active_shifts.next_num, warehouse=warehouse_filter) }}" class="btn btn-sm">Next &raquo;</a>
+                    {% else %}
+                        <span class="btn btn-sm btn-disabled">Next &raquo;</span>
+                    {% endif %}
+                {% endif %}
+                </div>
+        </section>
+
+        <section class="dashboard-section">
+            <h2>Warehouse Staffing</h2>
+            {% if warehouses %}
+                <div class="warehouse-cards" id="warehouse-cards">
+                    {% for warehouse in warehouses %}
+                    <div class="warehouse-card staffing-{{ warehouse.staffing_status }}" data-warehouse-id="{{ warehouse.id }}">
+                        <div class="warehouse-card-header">
+                            <h3>{{ warehouse.name }}</h3>
+                            <span class="staffing-badge staffing-badge-{{ warehouse.staffing_status }}" data-badge>
+                                {{ warehouse.staffing_percent }}%
+                            </span>
+                        </div>
+                        <div class="warehouse-stats">
+                            <span class="workers-count" data-count>{{ warehouse.current_worker_count }}</span>
+                            <span class="capacity">/ {{ warehouse.min_required }} needed</span>
+                        </div>
+                        <div class="staffing-bar">
+                            {% set percent = [warehouse.staffing_percent, 100]|min %}
+                            <div class="staffing-fill staffing-fill-{{ warehouse.staffing_status }}" data-fill
+                                 style="width: {{ percent }}%"></div>
+                        </div>
+                        <p data-status>
+                            {% if warehouse.staffing_needed > 0 %}
+                                <span class="staffing-needed">Need {{ warehouse.staffing_needed }} more</span>
+                            {% else %}
+                                <span class="staffing-ok">Fully staffed</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="empty-state">No warehouses configured. <a href="{{ url_for('add_warehouse') }}">Add one</a></p>
+            {% endif %}
+        </section>
+    </div>
+
+    {% if early_leaves_today %}
+    <section class="dashboard-section early-leaves-section">
+        <h2>Early Leaves Today</h2>
+        <table class="table table-warning">
+            <thead>
+                <tr>
+                    <th>Worker</th>
+                    <th>Warehouse</th>
+                    <th>Expected</th>
+                    <th>Worked</th>
+                    <th>Left Early By</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for shift in early_leaves_today %}
+                <tr>
+                    <td>{{ shift.worker.name }}</td>
+                    <td>{{ shift.warehouse.name }}</td>
+                    <td>{{ shift.expected_hours }} hrs</td>
+                    <td>{{ shift.hours_worked }} hrs</td>
+                    <td class="text-warning">{{ shift.early_by_hours }} hrs</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+    {% endif %}
+
+    {% if recent_shifts %}
+    <section class="dashboard-section">
+        <h2>Recent Activity</h2>
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Worker</th>
+                    <th>Warehouse</th>
+                    <th>Clock Out</th>
+                    <th>Hours Worked</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for shift in recent_shifts %}
+                <tr>
+                    <td>{{ shift.worker.name }}</td>
+                    <td>{{ shift.warehouse.name }}</td>
+                    <td>{{ shift.clock_out.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td>{{ shift.hours_worked }}</td>
+                    <td>
+                        {% if shift.left_early %}
+                            <span class="badge badge-warning">Left Early</span>
+                        {% else %}
+                            <span class="badge badge-success">Completed</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+    {% endif %}
+</div>
+
+<script>
+(function() {
+    let simInterval = null;
+    let isRunning = false;
+    const toggleBtn = document.getElementById('sim-toggle');
+    const speedSelect = document.getElementById('sim-speed');
+    const statusBadge = document.getElementById('sim-status');
+    const simFeed = document.getElementById('sim-feed');
+    const simLog = document.getElementById('sim-log');
+    const simAvailable = document.getElementById('sim-available');
+
+    // Chart colors
+    const chartColors = [
+        '#3b82f6', '#ef4444', '#22c55e', '#f59e0b',
+        '#8b5cf6', '#ec4899', '#06b6d4', '#84cc16'
+    ];
+
+    // Initialize charts
+    let distributionChart = null;
+    let staffingChart = null;
+
+    function initCharts(warehouseData) {
+        const labels = warehouseData.map(w => w.name);
+        const counts = warehouseData.map(w => w.current_count);
+        const minRequired = warehouseData.map(w => w.min_required);
+        const statusColors = warehouseData.map(w => {
+            if (w.staffing_status === 'red') return '#ef4444';
+            if (w.staffing_status === 'yellow') return '#eab308';
+            return '#22c55e';
+        });
+
+        // Distribution pie chart
+        const distCtx = document.getElementById('distributionChart');
+        if (distCtx) {
+            distributionChart = new Chart(distCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: counts,
+                        backgroundColor: chartColors,
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { boxWidth: 12, padding: 8, font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Staffing bar chart
+        const staffCtx = document.getElementById('staffingChart');
+        if (staffCtx) {
+            staffingChart = new Chart(staffCtx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Current Staff',
+                            data: counts,
+                            backgroundColor: statusColors,
+                            borderRadius: 4
+                        },
+                        {
+                            label: 'Min Required',
+                            data: minRequired,
+                            backgroundColor: 'rgba(107, 114, 128, 0.3)',
+                            borderRadius: 4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: { beginAtZero: true }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: { boxWidth: 12, padding: 8, font: { size: 11 } }
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    function updateCharts(warehouseData) {
+        if (!distributionChart || !staffingChart) return;
+
+        const counts = warehouseData.map(w => w.current_count);
+        const statusColors = warehouseData.map(w => {
+            if (w.staffing_status === 'red') return '#ef4444';
+            if (w.staffing_status === 'yellow') return '#eab308';
+            return '#22c55e';
+        });
+
+        distributionChart.data.datasets[0].data = counts;
+        distributionChart.update('none');
+
+        staffingChart.data.datasets[0].data = counts;
+        staffingChart.data.datasets[0].backgroundColor = statusColors;
+        staffingChart.update('none');
+    }
+
+    // Load initial chart data
+    fetch('/api/warehouse-status')
+        .then(r => r.json())
+        .then(data => initCharts(data.warehouses));
+
+    // Live clock updater
+    function updateLiveClocks() {
+        const liveCells = document.querySelectorAll('.live-hours');
+        const now = new Date();
+
+        liveCells.forEach(cell => {
+            const clockIn = new Date(cell.dataset.clockIn);
+            const diffMs = now - clockIn;
+            const diffHours = diffMs / (1000 * 60 * 60);
+
+            const hours = Math.floor(diffHours);
+            const minutes = Math.floor((diffHours - hours) * 60);
+            const seconds = Math.floor(((diffHours - hours) * 60 - minutes) * 60);
+
+            const liveSpan = cell.querySelector('.hours-live');
+            if (liveSpan) {
+                let timeStr = `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                if (diffHours >= 8) {
+                    liveSpan.innerHTML = ` (${timeStr}) <span class="overtime-badge">OT</span>`;
+                    cell.closest('tr').classList.add('overtime');
+                } else {
+                    liveSpan.textContent = ` (${timeStr})`;
+                    cell.closest('tr').classList.remove('overtime');
+                }
+            }
+        });
+    }
+
+    // Update live clocks every second
+    setInterval(updateLiveClocks, 1000);
+    updateLiveClocks();
+
+    function addLogEntry(worker, warehouse, status) {
+        const entry = document.createElement('div');
+        entry.className = 'sim-entry sim-entry-' + status;
+        entry.innerHTML = `<span class="sim-worker">${worker}</span> → <span class="sim-warehouse">${warehouse}</span>`;
+        simLog.insertBefore(entry, simLog.firstChild);
+
+        // Keep only last 10 entries
+        while (simLog.children.length > 10) {
+            simLog.removeChild(simLog.lastChild);
+        }
+    }
+
+    function updateWarehouseCards() {
+        fetch('/api/warehouse-status')
+            .then(r => r.json())
+            .then(data => {
+                simAvailable.textContent = data.available_workers + ' available workers';
+
+                // Update stat cards if they exist
+                const statNumbers = document.querySelectorAll('.stat-number');
+                if (statNumbers[2]) {
+                    statNumbers[2].textContent = data.total_active;
+                }
+
+                // Update active shifts table
+                updateActiveShifts(data.active_shifts, data.total_active);
+
+                // Update charts
+                updateCharts(data.warehouses);
+
+                // Update each warehouse card
+                data.warehouses.forEach(wh => {
+                    const card = document.querySelector(`[data-warehouse-id="${wh.id}"]`);
+                    if (!card) return;
+
+                    // Update class for color
+                    card.className = `warehouse-card staffing-${wh.staffing_status}`;
+
+                    // Update badge
+                    const badge = card.querySelector('[data-badge]');
+                    if (badge) {
+                        badge.textContent = wh.staffing_percent + '%';
+                        badge.className = `staffing-badge staffing-badge-${wh.staffing_status}`;
+                    }
+
+                    // Update count
+                    const count = card.querySelector('[data-count]');
+                    if (count) count.textContent = wh.current_count;
+
+                    // Update fill bar
+                    const fill = card.querySelector('[data-fill]');
+                    if (fill) {
+                        fill.style.width = Math.min(wh.staffing_percent, 100) + '%';
+                        fill.className = `staffing-fill staffing-fill-${wh.staffing_status}`;
+                    }
+
+                    // Update status text
+                    const status = card.querySelector('[data-status]');
+                    if (status) {
+                        const needed = wh.min_required - wh.current_count;
+                        if (needed > 0) {
+                            status.innerHTML = `<span class="staffing-needed">Need ${needed} more</span>`;
+                        } else {
+                            status.innerHTML = `<span class="staffing-ok">Fully staffed</span>`;
+                        }
+                    }
+                });
+            });
+    }
+
+    function updateActiveShifts(shifts, total) {
+        const container = document.getElementById('active-shifts-container');
+        if (!container) return;
+
+        // Update the header count
+        const header = document.querySelector('.section-header h2');
+        if (header) {
+            header.innerHTML = `Active Shifts <span class="count">(${total})</span>`;
+        }
+
+        // Update pagination
+        const pagination = document.getElementById('shifts-pagination');
+        if (pagination) {
+            const pages = Math.ceil(total / 20);
+            if (pages > 1) {
+                pagination.innerHTML = `
+                    <span class="btn btn-sm btn-disabled">&laquo; Prev</span>
+                    <span class="page-info">Page 1 / ${pages} (${total} total)</span>
+                    <a href="?page=2" class="btn btn-sm">Next &raquo;</a>
+                `;
+            } else {
+                pagination.innerHTML = total > 0 ? `<span class="page-info">${total} total shifts</span>` : '';
+            }
+        }
+
+        if (shifts.length === 0) {
+            container.innerHTML = '<p class="empty-state">No active shifts at the moment.</p>';
+            return;
+        }
+
+        // Build table HTML
+        let html = `
+            <table class="table" id="active-shifts-table">
+                <thead>
+                    <tr>
+                        <th>Worker</th>
+                        <th>Warehouse</th>
+                        <th>Clock In</th>
+                        <th>Hours</th>
+                        <th>Expected</th>
+                    </tr>
+                </thead>
+                <tbody id="active-shifts-body">
+        `;
+
+        shifts.forEach(shift => {
+            html += `
+                <tr>
+                    <td><a href="/workers/${shift.worker_id}">${shift.worker_name}</a></td>
+                    <td><a href="/warehouses/${shift.warehouse_id}">${shift.warehouse_name}</a></td>
+                    <td>${shift.clock_in}</td>
+                    <td class="live-hours" data-clock-in="${shift.clock_in_iso}">
+                        <span class="hours-value">${shift.hours_worked}</span>
+                        <span class="hours-live"></span>
+                    </td>
+                    <td>${shift.expected_hours}</td>
+                </tr>
+            `;
+        });
+
+        html += '</tbody></table>';
+        container.innerHTML = html;
+    }
+
+    async function clockInOne() {
+        try {
+            const response = await fetch('/api/simulate-clock-in', { method: 'POST' });
+            const data = await response.json();
+
+            if (data.success) {
+                addLogEntry(data.worker, data.warehouse, data.staffing_status);
+                updateWarehouseCards();
+            } else {
+                // No more workers or warehouses full
+                stopSimulation();
+                statusBadge.textContent = data.message;
+                statusBadge.className = 'badge badge-warning';
+            }
+        } catch (e) {
+            console.error('Simulation error:', e);
+        }
+    }
+
+    function startSimulation() {
+        isRunning = true;
+        toggleBtn.textContent = 'Stop Simulation';
+        toggleBtn.className = 'btn btn-warning';
+        statusBadge.textContent = 'Running';
+        statusBadge.className = 'badge badge-success';
+        simFeed.style.display = 'block';
+        simLog.innerHTML = '';
+
+        updateWarehouseCards();
+        const speed = parseInt(speedSelect.value);
+        simInterval = setInterval(clockInOne, speed);
+    }
+
+    function stopSimulation() {
+        isRunning = false;
+        toggleBtn.textContent = 'Start Simulation';
+        toggleBtn.className = 'btn btn-primary';
+        statusBadge.textContent = 'Stopped';
+        statusBadge.className = 'badge badge-secondary';
+
+        if (simInterval) {
+            clearInterval(simInterval);
+            simInterval = null;
+        }
+    }
+
+    toggleBtn.addEventListener('click', function() {
+        if (isRunning) {
+            stopSimulation();
+        } else {
+            startSimulation();
+        }
+    });
+
+    speedSelect.addEventListener('change', function() {
+        if (isRunning) {
+            clearInterval(simInterval);
+            const speed = parseInt(this.value);
+            simInterval = setInterval(clockInOne, speed);
+        }
+    });
+})();
+</script>
+{% endblock %}

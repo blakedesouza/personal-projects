@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+
+{% block title %}Clock In - Warehouse Manager{% endblock %}
+
+{% block content %}
+<div class="form-page">
+    <h1>Clock In</h1>
+
+    {% if not workers %}
+    <div class="empty-state">
+        <p>All workers are currently clocked in, or no workers exist.</p>
+        <a href="{{ url_for('add_worker') }}" class="btn btn-primary">Add Worker</a>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+    {% elif not warehouses %}
+    <div class="empty-state">
+        <p>No warehouses exist. Add a warehouse first.</p>
+        <a href="{{ url_for('add_warehouse') }}" class="btn btn-primary">Add Warehouse</a>
+    </div>
+    {% else %}
+    <form method="POST" class="form">
+        <div class="form-group">
+            <label for="worker_search">Search Worker</label>
+            <input type="text" id="worker_search" placeholder="Type to filter workers..."
+                   class="search-input" autocomplete="off">
+        </div>
+
+        <div class="form-group">
+            <label for="worker_id">Select Worker <span class="count" id="worker_count">({{ workers|length }} available)</span></label>
+            <select id="worker_id" name="worker_id" required size="8" class="select-list">
+                {% for worker in workers %}
+                <option value="{{ worker.id }}" data-name="{{ worker.name|lower }}" data-id="{{ worker.employee_id|lower }}">
+                    {{ worker.name }} ({{ worker.employee_id }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label class="toggle-label">
+                <input type="checkbox" id="auto_assign" name="auto_assign" checked>
+                <span class="toggle-switch"></span>
+                <span class="toggle-text">Auto-assign to warehouse (prioritizes understaffed)</span>
+            </label>
+        </div>
+
+        <div class="form-group" id="warehouse_group">
+            <label for="warehouse_id">Assign to Warehouse</label>
+            <select id="warehouse_id" name="warehouse_id">
+                <option value="">-- Select Warehouse --</option>
+                {% for warehouse in warehouses %}
+                <option value="{{ warehouse.id }}"
+                        {% if warehouse.available_capacity <= 0 %}disabled{% endif %}
+                        class="{% if warehouse.staffing_status == 'red' %}option-urgent{% elif warehouse.staffing_status == 'yellow' %}option-warning{% endif %}">
+                    {{ warehouse.name }}
+                    ({{ warehouse.current_worker_count }}/{{ warehouse.min_required }} staff, {{ warehouse.available_capacity }} spots)
+                    {% if warehouse.available_capacity <= 0 %}[FULL]{% endif %}
+                    {% if warehouse.staffing_status == 'red' %}[NEEDS STAFF]{% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="expected_hours">Expected Hours</label>
+            <input type="number" id="expected_hours" name="expected_hours"
+                   value="8" min="0.5" max="24" step="0.5">
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-success">Clock In</button>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+
+    <script>
+        const autoAssign = document.getElementById('auto_assign');
+        const warehouseGroup = document.getElementById('warehouse_group');
+        const warehouseSelect = document.getElementById('warehouse_id');
+
+        function toggleWarehouseSelect() {
+            if (autoAssign.checked) {
+                warehouseGroup.style.display = 'none';
+                warehouseSelect.removeAttribute('required');
+            } else {
+                warehouseGroup.style.display = '';
+                warehouseSelect.setAttribute('required', 'required');
+            }
+        }
+
+        autoAssign.addEventListener('change', toggleWarehouseSelect);
+        toggleWarehouseSelect(); // Initial state
+
+        document.getElementById('worker_search').addEventListener('input', function() {
+            const search = this.value.toLowerCase();
+            const select = document.getElementById('worker_id');
+            const options = select.querySelectorAll('option');
+            let visible = 0;
+
+            options.forEach(option => {
+                const name = option.dataset.name || '';
+                const id = option.dataset.id || '';
+                if (name.includes(search) || id.includes(search)) {
+                    option.style.display = '';
+                    visible++;
+                } else {
+                    option.style.display = 'none';
+                }
+            });
+
+            document.getElementById('worker_count').textContent = `(${visible} available)`;
+        });
+    </script>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Warehouse Manager{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='favicon.svg') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="nav-brand">
+            <a href="{{ url_for('dashboard') }}">Warehouse Manager</a>
+        </div>
+        <button class="nav-toggle" id="nav-toggle" aria-label="Toggle navigation">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+        <ul class="nav-links" id="nav-links">
+            <li><a href="{{ url_for('dashboard') }}">Dashboard</a></li>
+            <li><a href="{{ url_for('list_workers') }}">Workers</a></li>
+            <li><a href="{{ url_for('list_warehouses') }}">Warehouses</a></li>
+            <li><a href="{{ url_for('list_shifts') }}">Shifts</a></li>
+            <li><a href="#" onclick="showConfirm('Reset Demo Data?', 'This will delete all current data and generate fresh demo data.', function() { window.location.href='{{ url_for('reseed_database') }}'; }); return false;">Reset Demo</a></li>
+            <li class="nav-actions">
+                <a href="{{ url_for('clock_in') }}" class="btn btn-success">Clock In</a>
+                <a href="{{ url_for('clock_out') }}" class="btn btn-warning">Clock Out</a>
+                <a href="{{ url_for('bulk_clock_out') }}" class="btn btn-secondary">Bulk Out</a>
+                <a href="{{ url_for('transfer_worker') }}" class="btn btn-secondary">Transfer</a>
+                <form id="undo-form" action="{{ url_for('undo_action') }}" method="POST" style="display: inline;">
+                    <button type="submit" id="undo-btn" class="undo-btn" title="Undo last action (Ctrl+Z)" style="display: none;">
+                        &#8630; Undo
+                    </button>
+                </form>
+                <button id="theme-toggle" class="theme-toggle" title="Toggle dark mode">
+                    <span class="theme-icon-light">&#9788;</span>
+                    <span class="theme-icon-dark">&#9790;</span>
+                </button>
+            </li>
+        </ul>
+    </nav>
+
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Toast container -->
+    <div id="toast-container"></div>
+
+    <!-- Loading overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Confirm dialog -->
+    <div id="confirm-modal" class="confirm-modal">
+        <div class="confirm-dialog">
+            <h3 id="confirm-title">Are you sure?</h3>
+            <p id="confirm-message">This action cannot be undone.</p>
+            <div class="confirm-actions">
+                <button type="button" class="btn btn-secondary" id="confirm-cancel">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirm-ok">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <script>
+            document.addEventListener('DOMContentLoaded', function() {
+                {% for category, message in messages %}
+                showToast('{{ message|e }}', '{{ category }}');
+                {% endfor %}
+            });
+        </script>
+        {% endif %}
+    {% endwith %}
+
+    <footer class="footer">
+        <p>&copy; {{ now().year if now is defined else 2025 }} Warehouse Management System</p>
+    </footer>
+
+    <!-- Keyboard shortcuts help modal -->
+    <div id="shortcuts-modal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3>Keyboard Shortcuts</h3>
+            <div class="shortcuts-list">
+                <div><kbd>C</kbd> Clock In</div>
+                <div><kbd>O</kbd> Clock Out</div>
+                <div><kbd>T</kbd> Transfer</div>
+                <div><kbd>B</kbd> Bulk Clock Out</div>
+                <div><kbd>D</kbd> Dashboard</div>
+                <div><kbd>W</kbd> Workers</div>
+                <div><kbd>R</kbd> Reset Demo</div>
+                <div><kbd>M</kbd> Toggle Dark Mode</div>
+                <div><kbd>S</kbd> Start/Stop Simulation</div>
+                <div><kbd>Ctrl</kbd>+<kbd>Z</kbd> Undo Last Action</div>
+                <div><kbd>?</kbd> Show This Help</div>
+            </div>
+            <button class="btn btn-secondary" onclick="document.getElementById('shortcuts-modal').style.display='none'">Close</button>
+        </div>
+    </div>
+
+    <script>
+    // Loading overlay functions (global)
+    function showLoading() {
+        document.getElementById('loading-overlay').classList.add('active');
+    }
+
+    function hideLoading() {
+        document.getElementById('loading-overlay').classList.remove('active');
+    }
+
+    // Confirm dialog function (global)
+    function showConfirm(title, message, onConfirm) {
+        const modal = document.getElementById('confirm-modal');
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        modal.classList.add('active');
+
+        const okBtn = document.getElementById('confirm-ok');
+        const cancelBtn = document.getElementById('confirm-cancel');
+
+        function cleanup() {
+            modal.classList.remove('active');
+            okBtn.removeEventListener('click', handleOk);
+            cancelBtn.removeEventListener('click', handleCancel);
+        }
+
+        function handleOk() {
+            cleanup();
+            onConfirm();
+        }
+
+        function handleCancel() {
+            cleanup();
+        }
+
+        okBtn.addEventListener('click', handleOk);
+        cancelBtn.addEventListener('click', handleCancel);
+    }
+
+    // Toast notification function (global)
+    function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `toast toast-${type}`;
+
+        const icons = {
+            success: '&#10003;',
+            error: '&#10007;',
+            warning: '&#9888;'
+        };
+
+        toast.innerHTML = `
+            <span class="toast-icon">${icons[type] || icons.success}</span>
+            <span class="toast-message">${message}</span>
+            <button class="toast-close" onclick="this.parentElement.remove()">&times;</button>
+        `;
+
+        container.appendChild(toast);
+
+        // Auto-remove after 5 seconds
+        setTimeout(() => {
+            toast.classList.add('toast-fade-out');
+            setTimeout(() => toast.remove(), 300);
+        }, 5000);
+    }
+
+    (function() {
+        const toggle = document.getElementById('theme-toggle');
+        const html = document.documentElement;
+
+        // Load saved theme
+        const savedTheme = localStorage.getItem('theme') || 'light';
+        html.setAttribute('data-theme', savedTheme);
+
+        toggle.addEventListener('click', function() {
+            const current = html.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', next);
+            localStorage.setItem('theme', next);
+        });
+
+        // Check for undo action on load
+        const undoBtn = document.getElementById('undo-btn');
+        fetch('/api/last-action')
+            .then(r => r.json())
+            .then(data => {
+                if (data.has_action && undoBtn) {
+                    const action = data.action;
+                    let label = 'Undo';
+                    if (action.type === 'clock_in') label = `Undo: ${action.worker_name} clock-in`;
+                    else if (action.type === 'clock_out') label = `Undo: ${action.worker_name} clock-out`;
+                    else if (action.type === 'transfer') label = `Undo: ${action.worker_name} transfer`;
+                    undoBtn.textContent = '↶ ' + label;
+                    undoBtn.style.display = 'inline-block';
+                }
+            });
+
+        // Mobile nav toggle
+        const navToggle = document.getElementById('nav-toggle');
+        const navLinks = document.getElementById('nav-links');
+        if (navToggle && navLinks) {
+            navToggle.addEventListener('click', function() {
+                this.classList.toggle('active');
+                navLinks.classList.toggle('active');
+            });
+        }
+
+        // Add loading spinner to form submissions
+        document.querySelectorAll('form:not(#undo-form)').forEach(form => {
+            form.addEventListener('submit', function() {
+                const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+                if (submitBtn && !submitBtn.classList.contains('btn-loading')) {
+                    submitBtn.classList.add('btn-loading');
+                    submitBtn.dataset.originalText = submitBtn.textContent;
+                    submitBtn.textContent = '';
+                }
+            });
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            const modal = document.getElementById('shortcuts-modal');
+
+            // Ctrl+Z for undo
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                if (!e.target.matches('input, textarea, select')) {
+                    e.preventDefault();
+                    const undoForm = document.getElementById('undo-form');
+                    if (undoBtn && undoBtn.style.display !== 'none') {
+                        undoForm.submit();
+                    }
+                }
+                return;
+            }
+
+            // Ignore if typing in input/textarea/select
+            if (e.target.matches('input, textarea, select')) return;
+            // Ignore if modifier keys pressed
+            if (e.ctrlKey || e.altKey || e.metaKey) return;
+
+            const key = e.key.toLowerCase();
+
+            switch(key) {
+                case 'c':
+                    window.location.href = '/clock-in';
+                    break;
+                case 'o':
+                    window.location.href = '/clock-out';
+                    break;
+                case 't':
+                    window.location.href = '/transfer';
+                    break;
+                case 'b':
+                    window.location.href = '/bulk-clock-out';
+                    break;
+                case 'd':
+                    window.location.href = '/';
+                    break;
+                case 'w':
+                    window.location.href = '/workers';
+                    break;
+                case 'r':
+                    showConfirm('Reset Demo Data?', 'This will delete all current data and generate fresh demo data.', function() {
+                        window.location.href = '/admin/reseed';
+                    });
+                    break;
+                case 'm':
+                    toggle.click();
+                    break;
+                case 's':
+                    const simBtn = document.getElementById('sim-toggle');
+                    if (simBtn) simBtn.click();
+                    break;
+                case '?':
+                    modal.style.display = modal.style.display === 'none' ? 'flex' : 'none';
+                    break;
+                case 'escape':
+                    modal.style.display = 'none';
+                    break;
+            }
+        });
+    })();
+    </script>
+</body>
+</html>

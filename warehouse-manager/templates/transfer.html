@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+
+{% block title %}Transfer Worker - Warehouse Manager{% endblock %}
+
+{% block content %}
+<div class="form-page" style="max-width: 600px;">
+    <h1>Transfer Worker</h1>
+
+    {% if not active_shifts %}
+    <div class="empty-state">
+        <p>No workers are currently clocked in.</p>
+        <a href="{{ url_for('clock_in') }}" class="btn btn-success">Clock Someone In</a>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+    {% else %}
+    <form method="POST" class="form">
+        <div class="form-group">
+            <label for="shift_search">Search Worker</label>
+            <input type="text" id="shift_search" placeholder="Search by worker or warehouse..."
+                   class="search-input" autocomplete="off">
+        </div>
+
+        <div class="form-group">
+            <label for="shift_id">Select Worker <span class="count" id="shift_count">({{ active_shifts|length }} active)</span></label>
+            <select id="shift_id" name="shift_id" required size="8" class="select-list">
+                {% for shift in active_shifts %}
+                <option value="{{ shift.id }}"
+                        data-worker="{{ shift.worker.name|lower }}"
+                        data-warehouse="{{ shift.warehouse.name|lower }}"
+                        data-warehouse-id="{{ shift.warehouse_id }}">
+                    {{ shift.worker.name }} @ {{ shift.warehouse.name }} ({{ shift.hours_worked }}h)
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="transfer-arrow">
+            <span>Transfer to</span>
+        </div>
+
+        <div class="form-group">
+            <label for="warehouse_id">Destination Warehouse</label>
+            <select id="warehouse_id" name="warehouse_id" required>
+                <option value="">-- Select Warehouse --</option>
+                {% for warehouse in warehouses %}
+                <option value="{{ warehouse.id }}"
+                        {% if warehouse.available_capacity <= 0 %}disabled{% endif %}
+                        data-id="{{ warehouse.id }}"
+                        class="{% if warehouse.staffing_status == 'red' %}option-urgent{% elif warehouse.staffing_status == 'yellow' %}option-warning{% endif %}">
+                    {{ warehouse.name }}
+                    ({{ warehouse.current_worker_count }}/{{ warehouse.min_required }} staff, {{ warehouse.available_capacity }} spots)
+                    {% if warehouse.available_capacity <= 0 %}[FULL]{% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Transfer</button>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+
+    <script>
+        const shiftSelect = document.getElementById('shift_id');
+        const warehouseSelect = document.getElementById('warehouse_id');
+        const searchInput = document.getElementById('shift_search');
+        const shiftCount = document.getElementById('shift_count');
+
+        // Filter workers
+        searchInput.addEventListener('input', function() {
+            const search = this.value.toLowerCase();
+            const options = shiftSelect.querySelectorAll('option');
+            let visible = 0;
+
+            options.forEach(option => {
+                const worker = option.dataset.worker || '';
+                const warehouse = option.dataset.warehouse || '';
+                if (worker.includes(search) || warehouse.includes(search)) {
+                    option.style.display = '';
+                    visible++;
+                } else {
+                    option.style.display = 'none';
+                }
+            });
+
+            shiftCount.textContent = `(${visible} active)`;
+        });
+
+        // Disable current warehouse in destination
+        shiftSelect.addEventListener('change', function() {
+            const selected = this.options[this.selectedIndex];
+            const currentWarehouseId = selected.dataset.warehouseId;
+
+            // Re-enable all, then disable current
+            warehouseSelect.querySelectorAll('option').forEach(opt => {
+                if (opt.dataset.id === currentWarehouseId) {
+                    opt.disabled = true;
+                    opt.textContent = opt.textContent.replace(' [CURRENT]', '') + ' [CURRENT]';
+                } else if (opt.value) {
+                    // Only re-enable if not full
+                    const isFull = opt.textContent.includes('[FULL]');
+                    opt.disabled = isFull;
+                    opt.textContent = opt.textContent.replace(' [CURRENT]', '');
+                }
+            });
+        });
+    </script>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+
+{% block title %}Clock Out - Warehouse Manager{% endblock %}
+
+{% block content %}
+<div class="form-page">
+    <h1>Clock Out</h1>
+
+    {% if not active_shifts %}
+    <div class="empty-state">
+        <p>No workers are currently clocked in.</p>
+        <a href="{{ url_for('clock_in') }}" class="btn btn-success">Clock Someone In</a>
+        <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+    {% else %}
+    <form method="POST" class="form">
+        <div class="form-group">
+            <label for="shift_search">Search</label>
+            <input type="text" id="shift_search" placeholder="Type to filter by worker or warehouse..."
+                   class="search-input" autocomplete="off">
+        </div>
+
+        <div class="form-group">
+            <label for="shift_id">Select Worker to Clock Out <span class="count" id="shift_count">({{ active_shifts|length }} active)</span></label>
+            <select id="shift_id" name="shift_id" required size="8" class="select-list">
+                {% for shift in active_shifts %}
+                <option value="{{ shift.id }}"
+                        data-worker="{{ shift.worker.name|lower }}"
+                        data-warehouse="{{ shift.warehouse.name|lower }}">
+                    {{ shift.worker.name }} - {{ shift.warehouse.name }}
+                    ({{ shift.hours_worked }}h / {{ shift.expected_hours }}h expected)
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="notes">Notes (optional)</label>
+            <textarea id="notes" name="notes" rows="3"
+                      placeholder="e.g., Left early due to appointment"></textarea>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-warning">Clock Out</button>
+            <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+
+    <script>
+        document.getElementById('shift_search').addEventListener('input', function() {
+            const search = this.value.toLowerCase();
+            const select = document.getElementById('shift_id');
+            const options = select.querySelectorAll('option');
+            let visible = 0;
+
+            options.forEach(option => {
+                const worker = option.dataset.worker || '';
+                const warehouse = option.dataset.warehouse || '';
+                if (worker.includes(search) || warehouse.includes(search)) {
+                    option.style.display = '';
+                    visible++;
+                } else {
+                    option.style.display = 'none';
+                }
+            });
+
+            document.getElementById('shift_count').textContent = `(${visible} active)`;
+        });
+    </script>
+    {% endif %}
+</div>
+{% endblock %}

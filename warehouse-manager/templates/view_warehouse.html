@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ warehouse.name }} - Warehouse Manager{% endblock %}
+
+{% block content %}
+<div class="detail-page">
+    <div class="page-header">
+        <div>
+            <h1>{{ warehouse.name }}</h1>
+            <p class="subtitle">{{ warehouse.location or 'No location set' }}</p>
+        </div>
+        <div class="capacity-display">
+            <span class="current">{{ warehouse.current_worker_count }}</span>
+            <span class="separator">/</span>
+            <span class="max">{{ warehouse.capacity }}</span>
+            <span class="label">workers</span>
+        </div>
+    </div>
+
+    <section class="section">
+        <h2>Currently Working Here</h2>
+        {% if active_shifts %}
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Worker</th>
+                    <th>Employee ID</th>
+                    <th>Clock In</th>
+                    <th>Hours</th>
+                    <th>Expected</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for shift in active_shifts %}
+                <tr>
+                    <td>
+                        <a href="{{ url_for('view_worker', worker_id=shift.worker.id) }}">
+                            {{ shift.worker.name }}
+                        </a>
+                    </td>
+                    <td>{{ shift.worker.employee_id }}</td>
+                    <td>{{ shift.clock_in.strftime('%H:%M') }}</td>
+                    <td>{{ shift.hours_worked }}</td>
+                    <td>{{ shift.expected_hours }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="empty-state">No workers currently at this warehouse.</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

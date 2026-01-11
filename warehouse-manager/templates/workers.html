@@ -1,0 +1,94 @@
+{% extends 'base.html' %}
+
+{% block title %}Workers - Warehouse Manager{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Workers <span class="count">({{ workers.total }})</span></h1>
+    <div class="page-actions">
+        <a href="{{ url_for('export_workers') }}" class="btn btn-secondary">Export CSV</a>
+        <a href="{{ url_for('add_worker') }}" class="btn btn-primary">Add Worker</a>
+    </div>
+</div>
+
+<div class="search-bar">
+    <form method="GET" action="{{ url_for('list_workers') }}">
+        <input type="text" name="search" placeholder="Search by name or employee ID..."
+               value="{{ search or '' }}" class="search-input">
+        <button type="submit" class="btn btn-primary">Search</button>
+        {% if search %}
+            <a href="{{ url_for('list_workers') }}" class="btn btn-secondary">Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+{% if workers.items %}
+<table class="table">
+    <thead>
+        <tr>
+            <th>Employee ID</th>
+            <th>Name</th>
+            <th>Age</th>
+            <th>Status</th>
+            <th>Current Location</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for worker in workers.items %}
+        <tr>
+            <td>{{ worker.employee_id }}</td>
+            <td>{{ worker.name }}</td>
+            <td>{{ worker.age or '-' }}</td>
+            <td>
+                {% if worker.is_clocked_in %}
+                    <span class="badge badge-success">Clocked In</span>
+                {% else %}
+                    <span class="badge badge-secondary">Off</span>
+                {% endif %}
+            </td>
+            <td>
+                {% if worker.current_shift %}
+                    {{ worker.current_shift.warehouse.name }}
+                {% else %}
+                    -
+                {% endif %}
+            </td>
+            <td>
+                <a href="{{ url_for('view_worker', worker_id=worker.id) }}" class="btn btn-sm">View</a>
+            </td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<div class="pagination">
+    {% if workers.has_prev %}
+        <a href="{{ url_for('list_workers', page=workers.prev_num, search=search) }}" class="btn btn-sm">&laquo; Previous</a>
+    {% else %}
+        <span class="btn btn-sm btn-disabled">&laquo; Previous</span>
+    {% endif %}
+
+    <span class="page-info">
+        Page {{ workers.page }} of {{ workers.pages }}
+        ({{ workers.total }} total)
+    </span>
+
+    {% if workers.has_next %}
+        <a href="{{ url_for('list_workers', page=workers.next_num, search=search) }}" class="btn btn-sm">Next &raquo;</a>
+    {% else %}
+        <span class="btn btn-sm btn-disabled">Next &raquo;</span>
+    {% endif %}
+</div>
+{% else %}
+<div class="empty-state">
+    {% if search %}
+        <p>No workers found matching "{{ search }}".</p>
+        <a href="{{ url_for('list_workers') }}" class="btn btn-secondary">Clear Search</a>
+    {% else %}
+        <p>No workers registered yet.</p>
+        <a href="{{ url_for('add_worker') }}" class="btn btn-primary">Add First Worker</a>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

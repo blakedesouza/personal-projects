@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block title %}Regenerate Demo Data - Warehouse Manager{% endblock %}
+
+{% block content %}
+<div class="form-page">
+    <h1>Regenerate Demo Data</h1>
+
+    <div class="form">
+        <div class="warning-box">
+            <h3>Warning</h3>
+            <p>This will <strong>delete all existing data</strong> and generate fresh demo data:</p>
+            <ul>
+                <li>300-1,400 random workers</li>
+                <li>8 warehouses</li>
+                <li>30-60% of workers auto-assigned to shifts</li>
+            </ul>
+            <p>This action cannot be undone.</p>
+        </div>
+
+        <form method="POST">
+            <div class="form-actions">
+                <button type="submit" class="btn btn-warning">Regenerate Data</button>
+                <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
