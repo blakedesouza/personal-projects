@@ -14,8 +14,98 @@ app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db.init_app(app)
 
+WAREHOUSES_DATA = [
+    {"name": "Warehouse A", "location": "Building 1, North Wing", "capacity": 150, "min_required": 40},
+    {"name": "Warehouse B", "location": "Building 1, South Wing", "capacity": 120, "min_required": 35},
+    {"name": "Warehouse C", "location": "Building 2, East Side", "capacity": 200, "min_required": 50},
+    {"name": "Warehouse D", "location": "Building 2, West Side", "capacity": 100, "min_required": 25},
+    {"name": "Warehouse E", "location": "Building 3, Main Floor", "capacity": 180, "min_required": 45},
+    {"name": "Distribution Center", "location": "Building 4", "capacity": 250, "min_required": 60},
+    {"name": "Cold Storage", "location": "Building 5", "capacity": 75, "min_required": 20},
+    {"name": "Overflow Storage", "location": "Building 6", "capacity": 300, "min_required": 30},
+]
+
+def auto_seed_if_empty():
+    """Auto-seed demo data if database is empty (for cloud deployment)."""
+    if Worker.query.count() == 0:
+        print("Database empty, seeding demo data...")
+        fake = Faker()
+
+        # Create warehouses
+        for wh_data in WAREHOUSES_DATA:
+            warehouse = Warehouse(
+                name=wh_data["name"],
+                location=wh_data["location"],
+                capacity=wh_data["capacity"],
+                min_required=wh_data["min_required"]
+            )
+            db.session.add(warehouse)
+        db.session.commit()
+
+        # Create workers
+        worker_count = random.randint(300, 600)
+        workers = []
+        used_ids = set()
+
+        for _ in range(worker_count):
+            while True:
+                emp_id = f"EMP{random.randint(10000, 99999)}"
+                if emp_id not in used_ids:
+                    used_ids.add(emp_id)
+                    break
+            worker = Worker(
+                name=f"{fake.first_name()} {fake.last_name()}",
+                employee_id=emp_id,
+                age=random.randint(18, 65)
+            )
+            workers.append(worker)
+
+        db.session.bulk_save_objects(workers)
+        db.session.commit()
+
+        # Clock in some workers
+        all_workers = Worker.query.all()
+        random.shuffle(all_workers)
+        warehouses = Warehouse.query.all()
+        warehouse_counts = {w.id: 0 for w in warehouses}
+
+        def get_best_wh():
+            available = []
+            for w in warehouses:
+                current = warehouse_counts[w.id]
+                if current < w.capacity:
+                    pct = int((current / w.min_required) * 100) if w.min_required > 0 else 100
+                    status = 'green' if pct >= 100 else ('yellow' if pct >= 50 else 'red')
+                    available.append((w, status, pct))
+            if not available:
+                return None
+            available.sort(key=lambda x: ({'red': 0, 'yellow': 1, 'green': 2}[x[1]], x[2]))
+            return available[0][0]
+
+        num_to_clock_in = int(len(all_workers) * random.uniform(0.3, 0.5))
+        shifts = []
+
+        for i in range(num_to_clock_in):
+            warehouse = get_best_wh()
+            if not warehouse:
+                break
+            hours_ago = random.uniform(0.5, 8.0)
+            shift = Shift(
+                worker_id=all_workers[i].id,
+                warehouse_id=warehouse.id,
+                clock_in=datetime.utcnow() - timedelta(hours=hours_ago),
+                expected_hours=random.choice([6.0, 7.0, 8.0, 8.0, 8.0, 9.0, 10.0])
+            )
+            shifts.append(shift)
+            warehouse_counts[warehouse.id] += 1
+
+        db.session.bulk_save_objects(shifts)
+        db.session.commit()
+        print(f"Seeded {worker_count} workers, {len(shifts)} active shifts.")
+
 with app.app_context():
     db.create_all()
+    auto_seed_if_empty()
 
 
 @app.route('/')
@@ -597,18 +687,6 @@ def warehouse_status():
 
 
 # ============ ADMIN / SEED ROUTES ============
-
-WAREHOUSES_DATA = [
-    {"name": "Warehouse A", "location": "Building 1, North Wing", "capacity": 150, "min_required": 40},
-    {"name": "Warehouse B", "location": "Building 1, South Wing", "capacity": 120, "min_required": 35},
-    {"name": "Warehouse C", "location": "Building 2, East Side", "capacity": 200, "min_required": 50},
-    {"name": "Warehouse D", "location": "Building 2, West Side", "capacity": 100, "min_required": 25},
-    {"name": "Warehouse E", "location": "Building 3, Main Floor", "capacity": 180, "min_required": 45},
-    {"name": "Distribution Center", "location": "Building 4", "capacity": 250, "min_required": 60},
-    {"name": "Cold Storage", "location": "Building 5", "capacity": 75, "min_required": 20},
-    {"name": "Overflow Storage", "location": "Building 6", "capacity": 300, "min_required": 30},
-]
-
 
 @app.route('/admin/reseed', methods=['GET', 'POST'])
 def reseed_database():
