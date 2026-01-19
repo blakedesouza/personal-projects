@@ -12,7 +12,7 @@ This roadmap transforms a Flask-based warehouse management system into a PowerAp
 
 - [x] **Phase 1: Data Foundation** - SharePoint lists, relationships, and lookup columns
 - [x] **Phase 2: UI Foundation** - Responsive layout template and reusable navigation component
-- [ ] **Phase 3: Dashboard** - Real-time warehouse staffing overview with color-coded status
+- [x] **Phase 3: Dashboard** - Real-time warehouse staffing overview with color-coded status
 - [ ] **Phase 4: Entity Management** - Worker and warehouse browse/detail/edit screens
 - [ ] **Phase 5: Clock Operations** - Clock in/out with smart auto-assignment and capacity validation
 - [ ] **Phase 6: Transfers & Bulk Operations** - Worker transfers and bulk clock-out
@@ -67,8 +67,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 03-01-PLAN.md - Timers, warehouse filter, and warehouse staffing gallery
-- [ ] 03-02-PLAN.md - Active shifts gallery with duration counters and verification
+- [x] 03-01-PLAN.md - Timers, warehouse filter, and warehouse staffing gallery
+- [x] 03-02-PLAN.md - Active shifts gallery with duration counters and verification
 
 ### Phase 4: Entity Management
 **Goal**: Enable full worker and warehouse browsing, viewing, and worker editing capabilities
@@ -151,7 +151,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 |-------|----------------|--------|-----------|
 | 1. Data Foundation | N/A | Complete | 2025-01-18 |
 | 2. UI Foundation | 3/3 | Complete | 2025-01-18 |
-| 3. Dashboard | 0/2 | Not started | - |
+| 3. Dashboard | 2/2 | Complete | 2025-01-19 |
 | 4. Entity Management | 0/? | Not started | - |
 | 5. Clock Operations | 0/? | Not started | - |
 | 6. Transfers & Bulk Ops | 0/? | Not started | - |
