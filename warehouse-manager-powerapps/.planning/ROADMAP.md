@@ -31,10 +31,12 @@ This roadmap transforms a Flask-based warehouse management system into a PowerAp
   3. User can view a Shift's calculated duration field showing hours worked (when clock_out is set)
   4. User can view overtime flag automatically computed as true when shift duration exceeds 8 hours
   5. Manager role user has full CRUD access; Worker role user has read-only access to warehouses
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 01-01: TBD
+- [ ] 01-01-PLAN.md - Environment setup, publisher, and solution creation
+- [ ] 01-02-PLAN.md - Worker, Warehouse, and Shift tables with lookup relationships
+- [ ] 01-03-PLAN.md - Formula columns (duration, overtime) and security roles
 
 ### Phase 2: UI Foundation
 **Goal**: Establish responsive design patterns and navigation that all screens will inherit
@@ -144,7 +146,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Data Foundation | 0/? | Not started | - |
+| 1. Data Foundation | 0/3 | Planned | - |
 | 2. UI Foundation | 0/? | Not started | - |
 | 3. Dashboard | 0/? | Not started | - |
 | 4. Entity Management | 0/? | Not started | - |
