@@ -56,7 +56,7 @@ Plans:
 ### Phase 3: Dashboard
 **Goal**: Provide real-time visibility into warehouse staffing levels at a glance
 **Depends on**: Phase 2
-**Requirements**: DASH-01, DASH-02, DASH-03, DASH-04, DASH-05, DASH-06
+**Requirements**: DASH-01, DASH-02, DASH-03, DASH-04, DASH-05, DASH-06, DATA-05, DATA-06
 **Success Criteria** (what must be TRUE):
   1. User sees all warehouses displayed with staffing count and capacity on dashboard load
   2. User sees green/yellow/red status indicator matching staffing percentage (green >=100%, yellow >=50%, red <50% of min_required)
@@ -64,10 +64,11 @@ Plans:
   4. User sees live duration counter updating for active shifts (showing hours:minutes since clock-in)
   5. Dashboard data refreshes automatically every 60 seconds without user interaction
   6. User can filter dashboard to show only a specific warehouse's data
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 03-01: TBD
+- [ ] 03-01-PLAN.md - Timers, warehouse filter, and warehouse staffing gallery
+- [ ] 03-02-PLAN.md - Active shifts gallery with duration counters and verification
 
 ### Phase 4: Entity Management
 **Goal**: Enable full worker and warehouse browsing, viewing, and worker editing capabilities
@@ -150,7 +151,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 |-------|----------------|--------|-----------|
 | 1. Data Foundation | N/A | Complete | 2025-01-18 |
 | 2. UI Foundation | 3/3 | Complete | 2025-01-18 |
-| 3. Dashboard | 0/? | Not started | - |
+| 3. Dashboard | 0/2 | Not started | - |
 | 4. Entity Management | 0/? | Not started | - |
 | 5. Clock Operations | 0/? | Not started | - |
 | 6. Transfers & Bulk Ops | 0/? | Not started | - |
@@ -159,4 +160,4 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 
 ---
 *Roadmap created: 2025-01-18*
-*Last updated: 2025-01-18*
+*Last updated: 2025-01-19*
