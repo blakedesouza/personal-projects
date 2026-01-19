@@ -82,10 +82,12 @@ Plans:
   5. User can see each worker's current status indicator showing clocked-in/out and current warehouse if active
   6. User can browse all warehouses with current staffing count, capacity, and status visible
   7. User can tap a warehouse to see detailed view with list of currently assigned workers
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 04-01: TBD
+- [ ] 04-01-PLAN.md - Worker browse screen with search and worker detail screen with shift history
+- [ ] 04-02-PLAN.md - Worker add/edit form with validation
+- [ ] 04-03-PLAN.md - Warehouse browse and detail screens with current workers
 
 ### Phase 5: Clock Operations
 **Goal**: Enable workers to clock in (with smart assignment) and clock out with proper business logic
@@ -152,7 +154,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 | 1. Data Foundation | N/A | Complete | 2025-01-18 |
 | 2. UI Foundation | 3/3 | Complete | 2025-01-18 |
 | 3. Dashboard | 2/2 | Complete | 2025-01-19 |
-| 4. Entity Management | 0/? | Not started | - |
+| 4. Entity Management | 0/3 | Not started | - |
 | 5. Clock Operations | 0/? | Not started | - |
 | 6. Transfers & Bulk Ops | 0/? | Not started | - |
 | 7. Automation | 0/? | Not started | - |
