@@ -1,0 +1,150 @@
+# Requirements: Warehouse Manager PowerApps
+
+**Defined:** 2025-01-18
+**Core Value:** Demonstrate real PowerApps competency through complex business logic, proper data modeling, and polished UX
+
+## v1 Requirements
+
+Requirements for portfolio-ready release. Each maps to roadmap phases.
+
+### Data Foundation
+
+- [ ] **DATA-01**: Dataverse Worker table with id, name, employee_id, age fields
+- [ ] **DATA-02**: Dataverse Warehouse table with id, name, location, capacity, min_required fields
+- [ ] **DATA-03**: Dataverse Shift table with worker lookup, warehouse lookup, clock_in, clock_out, expected_hours, notes
+- [ ] **DATA-04**: Proper Lookup relationships between Shift → Worker and Shift → Warehouse
+- [ ] **DATA-05**: Formula column for shift duration (hours worked)
+- [ ] **DATA-06**: Formula column for overtime flag (duration > 8 hours)
+- [ ] **DATA-07**: Security roles for Manager (full access) and Worker (limited access)
+
+### Dashboard
+
+- [ ] **DASH-01**: Dashboard screen showing all warehouses with staffing status
+- [ ] **DASH-02**: Color-coded status indicators (green ≥100%, yellow ≥50%, red <50% of min_required)
+- [ ] **DASH-03**: Active shifts gallery showing who's clocked in where
+- [ ] **DASH-04**: Live duration counter for active shifts
+- [ ] **DASH-05**: Auto-refresh timer (60 second interval)
+- [ ] **DASH-06**: Warehouse filter to show specific warehouse data
+
+### Worker Management
+
+- [ ] **WORK-01**: Worker browse screen with search by name or employee_id
+- [ ] **WORK-02**: Worker detail screen showing worker info and shift history
+- [ ] **WORK-03**: Add new worker form with validation
+- [ ] **WORK-04**: Edit worker form
+- [ ] **WORK-05**: Current status indicator (clocked in/out, current warehouse if active)
+
+### Clock Operations
+
+- [ ] **CLCK-01**: Clock in operation creating new Shift record
+- [ ] **CLCK-02**: Clock out operation updating Shift with clock_out timestamp
+- [ ] **CLCK-03**: Smart auto-assignment to most understaffed warehouse on clock in
+- [ ] **CLCK-04**: Manual warehouse selection option when clocking in
+- [ ] **CLCK-05**: Capacity validation preventing clock-in to full warehouses
+
+### Transfers
+
+- [ ] **TRAN-01**: Transfer active worker to different warehouse
+- [ ] **TRAN-02**: Capacity validation on transfer destination
+- [ ] **TRAN-03**: Transfer history tracking (create TransferLog table or use Shift notes)
+
+### Warehouse View
+
+- [ ] **WARE-01**: Warehouse browse screen showing all warehouses with status
+- [ ] **WARE-02**: Warehouse detail screen with current workers and capacity info
+- [ ] **WARE-03**: Bulk clock-out operation for all workers in a warehouse
+
+### Overtime & Automation
+
+- [ ] **AUTO-01**: Visual overtime warning indicator for shifts exceeding 8 hours
+- [ ] **AUTO-02**: Power Automate flow triggering notification when worker exceeds 8 hours
+- [ ] **AUTO-03**: Power Automate flow sending daily/weekly shift summary email
+
+### UI & Polish
+
+- [ ] **UI-01**: Responsive design working on tablet and desktop
+- [ ] **UI-02**: Reusable navigation component (demonstrates component library skills)
+- [ ] **UI-03**: Loading state indicators during data operations
+- [ ] **UI-04**: User-friendly error handling with clear messages
+
+## v2 Requirements
+
+Deferred to future release. Tracked but not in current roadmap.
+
+### Advanced Features
+
+- **ADV-01**: Reports screen with charts and analytics
+- **ADV-02**: Power BI embedded dashboard
+- **ADV-03**: Offline capability for warehouse floor use
+- **ADV-04**: Barcode scanning for worker clock-in
+
+### Admin Features
+
+- **ADMN-01**: Warehouse CRUD (add/edit warehouses)
+- **ADMN-02**: User management screen
+- **ADMN-03**: Audit log viewing
+
+## Out of Scope
+
+Explicitly excluded. Documented to prevent scope creep.
+
+| Feature | Reason |
+|---------|--------|
+| Simulation mode | Demo data can be seeded manually; not a skill demonstration |
+| Keyboard shortcuts | PowerApps is touch-first; not applicable |
+| Dark mode | Nice-to-have but doesn't demonstrate core skills |
+| CSV export | Can add later; not core to portfolio |
+| Undo functionality | Complex state management; diminishing returns |
+| Excel/SharePoint backend | Would look amateur; Dataverse is the professional choice |
+
+## Traceability
+
+Which phases cover which requirements. Updated during roadmap creation.
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| DATA-01 | Phase 1 | Pending |
+| DATA-02 | Phase 1 | Pending |
+| DATA-03 | Phase 1 | Pending |
+| DATA-04 | Phase 1 | Pending |
+| DATA-05 | Phase 1 | Pending |
+| DATA-06 | Phase 1 | Pending |
+| DATA-07 | Phase 1 | Pending |
+| UI-01 | Phase 2 | Pending |
+| UI-02 | Phase 2 | Pending |
+| DASH-01 | Phase 3 | Pending |
+| DASH-02 | Phase 3 | Pending |
+| DASH-03 | Phase 3 | Pending |
+| DASH-04 | Phase 3 | Pending |
+| DASH-05 | Phase 3 | Pending |
+| DASH-06 | Phase 3 | Pending |
+| WORK-01 | Phase 4 | Pending |
+| WORK-02 | Phase 4 | Pending |
+| WORK-03 | Phase 4 | Pending |
+| WORK-04 | Phase 4 | Pending |
+| WORK-05 | Phase 4 | Pending |
+| WARE-01 | Phase 4 | Pending |
+| WARE-02 | Phase 4 | Pending |
+| CLCK-01 | Phase 5 | Pending |
+| CLCK-02 | Phase 5 | Pending |
+| CLCK-03 | Phase 5 | Pending |
+| CLCK-04 | Phase 5 | Pending |
+| CLCK-05 | Phase 5 | Pending |
+| TRAN-01 | Phase 6 | Pending |
+| TRAN-02 | Phase 6 | Pending |
+| TRAN-03 | Phase 6 | Pending |
+| WARE-03 | Phase 6 | Pending |
+| AUTO-01 | Phase 7 | Pending |
+| AUTO-02 | Phase 7 | Pending |
+| AUTO-03 | Phase 7 | Pending |
+| UI-03 | Phase 8 | Pending |
+| UI-04 | Phase 8 | Pending |
+
+**Coverage:**
+- v1 requirements: 34 total
+- Mapped to phases: 34
+- Unmapped: 0 [OK]
+
+---
+*Requirements defined: 2025-01-18*
+*Last updated: 2025-01-18 after initial definition*
