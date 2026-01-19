@@ -17,7 +17,7 @@ Requirements for portfolio-ready release. Each maps to roadmap phases.
 - [x] **DATA-04**: Lookup columns linking Shift → Worker and Shift → Warehouse
 - [ ] **DATA-05**: App-side formula for shift duration (hours worked) — moved to dashboard/display layer
 - [ ] **DATA-06**: App-side formula for overtime flag (duration > 8 hours) — moved to dashboard/display layer
-- [ ] **DATA-07**: SharePoint permissions for access control (simplified from Dataverse security roles)
+- [x] **DATA-07**: SharePoint permissions for access control (simplified from Dataverse security roles)
 
 ### Dashboard
 
@@ -64,8 +64,8 @@ Requirements for portfolio-ready release. Each maps to roadmap phases.
 
 ### UI & Polish
 
-- [ ] **UI-01**: Responsive design working on tablet and desktop
-- [ ] **UI-02**: Reusable navigation component (demonstrates component library skills)
+- [x] **UI-01**: Responsive design working on tablet and desktop
+- [x] **UI-02**: Navigation on all screens with current-screen highlighting (implemented as gallery per screen due to Navigate() component limitation)
 - [ ] **UI-03**: Loading state indicators during data operations
 - [ ] **UI-04**: User-friendly error handling with clear messages
 
@@ -111,9 +111,9 @@ Which phases cover which requirements. Updated during roadmap creation.
 | DATA-04 | Phase 1 | Complete |
 | DATA-05 | Phase 3 | Pending |
 | DATA-06 | Phase 3 | Pending |
-| DATA-07 | Phase 2 | Pending |
-| UI-01 | Phase 2 | Pending |
-| UI-02 | Phase 2 | Pending |
+| DATA-07 | Phase 2 | Complete |
+| UI-01 | Phase 2 | Complete |
+| UI-02 | Phase 2 | Complete |
 | DASH-01 | Phase 3 | Pending |
 | DASH-02 | Phase 3 | Pending |
 | DASH-03 | Phase 3 | Pending |

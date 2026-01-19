@@ -49,6 +49,7 @@ Recent decisions affecting current work:
 - **Deleted ScreenContainer1** - Default template container conflicted with custom responsive layout
 - **Fixed sidebar width (220px)** - Consistent navigation experience, expands to 280px at ExtraLarge breakpoint
 - **Custom "PowerApps Only" permission level** - Restricts View Application Pages to prevent direct list access while allowing CRUD through app
+- **Navigation via gallery (not component)** - Canvas App components can't use Navigate() to screens; galNav gallery placed on each screen instead
 
 ### Pending Todos
 
