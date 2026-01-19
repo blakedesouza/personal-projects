@@ -9,13 +9,15 @@ Requirements for portfolio-ready release. Each maps to roadmap phases.
 
 ### Data Foundation
 
-- [ ] **DATA-01**: Dataverse Worker table with id, name, employee_id, age fields
-- [ ] **DATA-02**: Dataverse Warehouse table with id, name, location, capacity, min_required fields
-- [ ] **DATA-03**: Dataverse Shift table with worker lookup, warehouse lookup, clock_in, clock_out, expected_hours, notes
-- [ ] **DATA-04**: Proper Lookup relationships between Shift → Worker and Shift → Warehouse
-- [ ] **DATA-05**: Formula column for shift duration (hours worked)
-- [ ] **DATA-06**: Formula column for overtime flag (duration > 8 hours)
-- [ ] **DATA-07**: Security roles for Manager (full access) and Worker (limited access)
+> **Note:** Pivoted from Dataverse to SharePoint Lists due to school M365 account restrictions. Core data modeling remains the same; calculated fields moved to app-side formulas.
+
+- [x] **DATA-01**: SharePoint Workers list with Title (name), employee_id, age fields
+- [x] **DATA-02**: SharePoint Warehouses list with Title (name), location, capacity, min_required fields
+- [x] **DATA-03**: SharePoint Shifts list with clock_in, clock_out, expected_hours, notes
+- [x] **DATA-04**: Lookup columns linking Shift → Worker and Shift → Warehouse
+- [ ] **DATA-05**: App-side formula for shift duration (hours worked) — moved to dashboard/display layer
+- [ ] **DATA-06**: App-side formula for overtime flag (duration > 8 hours) — moved to dashboard/display layer
+- [ ] **DATA-07**: SharePoint permissions for access control (simplified from Dataverse security roles)
 
 ### Dashboard
 
@@ -95,7 +97,7 @@ Explicitly excluded. Documented to prevent scope creep.
 | Dark mode | Nice-to-have but doesn't demonstrate core skills |
 | CSV export | Can add later; not core to portfolio |
 | Undo functionality | Complex state management; diminishing returns |
-| Excel/SharePoint backend | Would look amateur; Dataverse is the professional choice |
+| Excel backend | SharePoint lists are acceptable; Excel tables lack relational features |
 
 ## Traceability
 
@@ -103,13 +105,13 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| DATA-01 | Phase 1 | Pending |
-| DATA-02 | Phase 1 | Pending |
-| DATA-03 | Phase 1 | Pending |
-| DATA-04 | Phase 1 | Pending |
-| DATA-05 | Phase 1 | Pending |
-| DATA-06 | Phase 1 | Pending |
-| DATA-07 | Phase 1 | Pending |
+| DATA-01 | Phase 1 | Complete |
+| DATA-02 | Phase 1 | Complete |
+| DATA-03 | Phase 1 | Complete |
+| DATA-04 | Phase 1 | Complete |
+| DATA-05 | Phase 3 | Pending |
+| DATA-06 | Phase 3 | Pending |
+| DATA-07 | Phase 2 | Pending |
 | UI-01 | Phase 2 | Pending |
 | UI-02 | Phase 2 | Pending |
 | DASH-01 | Phase 3 | Pending |

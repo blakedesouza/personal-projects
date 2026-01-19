@@ -10,7 +10,7 @@ This roadmap transforms a Flask-based warehouse management system into a PowerAp
 - Integer phases (1, 2, 3): Planned milestone work
 - Decimal phases (2.1, 2.2): Urgent insertions (marked with INSERTED)
 
-- [ ] **Phase 1: Data Foundation** - Dataverse tables, relationships, formula columns, and security roles
+- [x] **Phase 1: Data Foundation** - SharePoint lists, relationships, and lookup columns
 - [ ] **Phase 2: UI Foundation** - Responsive layout template and reusable navigation component
 - [ ] **Phase 3: Dashboard** - Real-time warehouse staffing overview with color-coded status
 - [ ] **Phase 4: Entity Management** - Worker and warehouse browse/detail/edit screens
@@ -146,7 +146,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Data Foundation | 0/3 | Planned | - |
+| 1. Data Foundation | N/A | Complete | 2025-01-18 |
 | 2. UI Foundation | 0/? | Not started | - |
 | 3. Dashboard | 0/? | Not started | - |
 | 4. Entity Management | 0/? | Not started | - |
